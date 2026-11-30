@@ -71,16 +71,22 @@ const out=[],st=[];
 for(let i=0;i<w*h;i++)if(m[i]===1){let n=0,sx=0,sy=0,x0=w,x1=0,y0=h,y1=0;m[i]=2;st.push(i);
 while(st.length){const p=st.pop(),px=p%w,py=(p/w)|0;n++;sx+=px;sy+=py;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;
 if(px>0&&m[p-1]===1){m[p-1]=2;st.push(p-1)}if(px<w-1&&m[p+1]===1){m[p+1]=2;st.push(p+1)}if(py>0&&m[p-w]===1){m[p-w]=2;st.push(p-w)}if(py<h-1&&m[p+w]===1){m[p+w]=2;st.push(p+w)}}
-const bw=x1-x0+1,bh=y1-y0+1;if(n>100&&bw/bh>.5&&bw/bh<2&&n/(bw*bh)>.7)out.push({x:sx/n,y:sy/n,s:(bw+bh)/2})}
-out.sort((p,q)=>q.s-p.s);for(let i=0;i<out.length;i++){const top=out[i].s,grp=out.filter(o=>o.s<=top*1.02&&o.s>=top*.66);if(grp.length>=4)return grp}return[]}
+const bw=x1-x0+1,bh=y1-y0+1;if(n>100&&bw/bh>.5&&bw/bh<2&&n/(bw*bh)>.7)out.push({x:sx/n,y:sy/n,s:(bw+bh)/2,a:Math.sqrt(n)})}
+out.sort((p,q)=>q.a-p.a);return out.slice(0,150)}
 function homog(src,dst){const A=[];for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v])}
 for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];for(let r=0;r<8;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<9;k++)A[r][k]-=f*A[c][k]}}
 return A.slice(0,8).map((r,i)=>r[8]/r[i])}
 const ap=(h,x,y)=>{const z=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/z,(h[3]*x+h[4]*y+h[5])/z]};
-function findSheets(im){const b=blobs(im);if(!b.length||b.length%4)return{err:b.length?`Terdeteksi ${b.length} penanda, harusnya kelipatan 4. Jauhkan sedikit agar semua lembar masuk.`:'Penanda hitam tidak ditemukan. Pastikan lembar utuh dan cukup terang.'};
-b.sort((p,q)=>p.x-q.x);const r=[];for(let i=0;i<b.length;i+=4){const g=b.slice(i,i+4),pt=f=>g.reduce((a,c)=>f(c)<f(a)?c:a);
-const tl=pt(c=>c.x+c.y),br=pt(c=>-c.x-c.y),tr=pt(c=>c.y-c.x),bl=pt(c=>c.x-c.y);r.push([tl,tr,bl,br].map(c=>[c.x,c.y]))}
-return{sheets:r}}
+function findSheets(im){const c=blobs(im),R=[],am=c.length?c[Math.min(3,c.length-1)].a:1,sim=(p,q)=>{const r=p.a/q.a;return r>.7&&r<1.43};
+for(const A of c)for(const B of c){if(B===A||!sim(A,B))continue;const vx=B.x-A.x,vy=B.y-A.y,L=Math.hypot(vx,vy),k=A.a/L;if(k<.085||k>.135||Math.abs(Math.atan2(vy,vx))>.8)continue;
+for(const C of c){if(C===A||C===B||!sim(A,C))continue;const wx=C.x-A.x,wy=C.y-A.y,M=Math.hypot(wx,wy),r=M/L;if(r<3.9||r>6.3||wy<=0)continue;const cs=(vx*wx+vy*wy)/(L*M);if(Math.abs(cs)>.26)continue;
+const px=A.x+vx+wx,py=A.y+vy+wy;let D=null,bd=.25*L;for(const E of c){if(E===A||E===B||E===C||!sim(A,E))continue;const d=Math.hypot(E.x-px,E.y-py);if(d<bd){bd=d;D=E}}
+if(D)R.push({q:[A,B,C,D],sc:Math.abs(1-(A.a+B.a+C.a+D.a)/4/am)*3+bd/L+Math.abs(cs)+Math.abs(k-.106)*4+Math.abs(r-5.06)*.05})}}
+R.sort((p,q)=>p.sc-q.sc);const used=new Set(),out=[];
+const inQ=(P,q)=>{let sg=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],z=(b[0]-a[0])*(P[1]-a[1])-(b[1]-a[1])*(P[0]-a[0]);if(z!==0){if(sg&&(z>0)!==(sg>0))return false;sg=z}}return true},ce=q=>[q.reduce((a,p)=>a+p[0],0)/4,q.reduce((a,p)=>a+p[1],0)/4];
+for(const r of R){if(r.q.some(p=>used.has(p)))continue;const q=r.q.map(p=>[p.x,p.y]),Q=[q[0],q[1],q[3],q[2]];if(out.some(o=>{const O=[o[0],o[1],o[3],o[2]];return inQ(ce(q),O)||inQ(ce(o),Q)||q.some(P=>inQ(P,O))}))continue;r.q.forEach(p=>used.add(p));out.push(q)}
+if(!out.length)return{err:c.length?'Empat kotak hitam sudut lembar tidak ditemukan. Pastikan semua sudut terlihat utuh, foto tegak lurus dan HP posisi tegak (portrait).':'Kotak hitam tidak ditemukan. Pastikan lembar utuh dan cukup terang.'};
+out.sort((p,q)=>p[0][0]-q[0][0]);return{sheets:out}}
 function readSheet(im,corn,e){const h=homog(CP,corn),lo=lay(e);
 const px=(x,y)=>{const[a,b]=ap(h,x,y),i=Math.round(a),j=Math.round(b);return i<0||j<0||i>=im.w||j>=im.h?255:im.g[j*im.w+i]};
 const disc=(x,y,r)=>{let s=0,n=0;for(let dx=-r;dx<=r;dx+=1.5)for(let dy=-r;dy<=r;dy+=1.5)if(dx*dx+dy*dy<=r*r){s+=px(x+dx,y+dy);n++}return s/n};
@@ -93,7 +99,7 @@ if(rw.t==='T'){const[v,fl]=one(f[0]);ans.push(v);flag.push(fl)}
 else if(rw.t==='M'){let m=0,fl=0;f[0].forEach((v,k)=>{if(v>.3)m|=1<<k;if(v>.15&&v<.4)fl=1});ans.push(m);flag.push(fl)}
 else{const rs=f.map(one);ans.push(rs.map(r=>r[0]));flag.push(rs.some(r=>r[1]||r[0]===-2)?1:0)}}
 let ok=0,tot=0;for(const rw of lo.rows)for(const xs of rw.g)for(const x of xs){let o=1e9,b=0;for(const d of[-1.5,-.75,0,.75,1.5]){let a=0;for(let t=0;t<8;t++)a+=px(x+Math.cos(t*.785)*(lo.r+d),rw.y+Math.sin(t*.785)*(lo.r+d));o=Math.min(o,a)}for(let t=0;t<8;t++)b+=px(x+Math.cos(t*.785)*(lo.r+4.5),rw.y+Math.sin(t*.785)*(lo.r+4.5));tot++;if(o<b*.96)ok++}
-if(ok/tot<.5){flag.fill(1);toast('Posisi lembar kurang pas, periksa semua jawaban')}
+if(ok/tot<.6){flag.fill(1);toast('Posisi lembar kurang pas, periksa semua jawaban')}
 return{ans,flag,reg:ok/tot}}
 function scanIm(im,e){const r=findSheets(im);if(r.err){toast(r.err);return[]}return r.sheets.map(c=>({...readSheet(im,c,e),name:''}))}
 /* ===== skor ===== */
